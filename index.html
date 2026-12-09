@@ -459,9 +459,10 @@ function renderPlayer(){
   <div class="bar" style="margin-top:10px">
    ${seqT?`<button class="btn" data-mode="listen">Escuchar</button><button class="btn" data-mode="wait">A mi ritmo</button><button class="btn" data-mode="tempo">Con ritmo</button>
    <label class="tempo">Velocidad <input type="range" id="bpm" min="40" max="150" value="${P.bpm}"><span id="bpmv">${P.bpm}</span></label>`:''}
-   ${P.mode==='rhythm'?`<button class="btn pri" id="go">Empezar</button><label class="tempo">Velocidad <input type="range" id="bpm" min="50" max="120" value="${P.bpm}"><span id="bpmv">${P.bpm}</span></label>`:''}
+   ${seqT||P.mode==='ear'?`<button class="btn sun" id="rst">↺ Reiniciar</button>`:''}
+   ${P.mode==='rhythm'?`<button class="btn pri" id="go">Empezar / Reiniciar</button><label class="tempo">Velocidad <input type="range" id="bpm" min="50" max="120" value="${P.bpm}"><span id="bpmv">${P.bpm}</span></label>`:''}
    ${P.mode==='ear'?`<button class="btn pri" id="go">Empezar</button><button class="btn" id="again">Otra vez</button>`:''}
-   ${P.mode==='find'?`<button class="btn" id="go">Reiniciar</button>`:''}
+   ${P.mode==='find'?`<button class="btn sun" id="go">↺ Reiniciar</button>`:''}
   </div>
   <div class="stage">
    <div class="prog"><i id="pg"></i></div>
@@ -473,6 +474,7 @@ function renderPlayer(){
   document.querySelectorAll('[data-mode]').forEach(b=>{b.setAttribute('aria-pressed',b.dataset.mode===P.mode);b.onclick=()=>startMode(b.dataset.mode)});
   const bpm=$('#bpm');if(bpm)bpm.oninput=()=>{P.bpm=+bpm.value;$('#bpmv').textContent=P.bpm};
   const go=$('#go');if(go)go.onclick=()=>startMode(P.mode);
+  const rst=$('#rst');if(rst)rst.onclick=()=>{startMode(P.mode==='listen'?'wait':P.mode);fb(kid()?'¡Empezamos otra vez!':'Reiniciado: desde la primera nota')};
   const ag=$('#again');if(ag)ag.onclick=()=>{if(P.seq)playSeq(P.seq)};
   setFingers(it.fingers);
   if(seqT)startMode(P.mode==='listen'?'wait':P.mode,true);
