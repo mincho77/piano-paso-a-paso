@@ -339,7 +339,7 @@ async function micOn(){
     catch(e1){if(e1&&e1.name==='NotAllowedError')throw e1;stream=await navigator.mediaDevices.getUserMedia({audio:true})}
   }catch(e){stream=null;msg(e&&e.name==='NotAllowedError'?'El permiso del micrófono está bloqueado. Actívalo en los ajustes del navegador para este sitio y vuelve a tocar el micrófono.':'Aquí el navegador no deja usar el micrófono. Abre la app desde su enlace directo en Chrome o Safari. Mientras tanto, usa las teclas de la pantalla.');return}
   try{await ac.resume()}catch(e){}
-  const src=ac.createMediaStreamSource(stream);an=ac.createAnalyser();an.fftSize=2048;src.connect(an);
+  const src=ac.createMediaStreamSource(stream);an=ac.createAnalyser();an.fftSize=8192;src.connect(an);
   const z=ac.createGain();z.gain.value=0;an.connect(z).connect(ac.destination); /* iOS: keep the graph pulling audio */
   mbuf=new Float32Array(an.fftSize);floor=.001;quietT=0;
   micBtn.setAttribute('aria-pressed','true');$('#meter').classList.add('on');
@@ -348,13 +348,15 @@ async function micOn(){
 }
 document.addEventListener('pointerdown',()=>{if(ac&&ac.state!=='running')ac.resume()},true);
 function micOff(){clearInterval(micT);if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;an=null;micBtn.setAttribute('aria-pressed','false');$('#lv').style.opacity=0;$('#meter').classList.remove('on');msg('Micrófono apagado.')}
-function yin(x,sr){
-  const W=1024,maxT=Math.min(Math.floor(sr/70),x.length-W-1),minT=Math.floor(sr/1600),d=new Float32Array(maxT+2);
+function yin(raw,sr0){
+  /* decimate by 2 (simple low-pass) so a long window fits low notes cheaply */
+  const n=raw.length>>1,x=new Float32Array(n);for(let i=0;i<n;i++)x[i]=(raw[2*i]+raw[2*i+1])*.5;
+  const sr=sr0/2,W=Math.min(2048,n>>1),maxT=Math.min(Math.floor(sr/26),n-W-2),minT=Math.max(2,Math.floor(sr/2200)),d=new Float32Array(maxT+2);
   for(let t=1;t<=maxT+1;t++){let s=0;for(let j=0;j<W;j++){const v=x[j]-x[j+t];s+=v*v}d[t]=s}
   let run=0;const cm=new Float32Array(maxT+2);cm[0]=1;
   for(let t=1;t<=maxT+1;t++){run+=d[t];cm[t]=run?d[t]*t/run:1}
   let T=-1;for(let t=minT;t<=maxT;t++){if(cm[t]<.2){while(t+1<=maxT&&cm[t+1]<cm[t])t++;T=t;break}}
-  if(T<1){let bm=1,bt=-1;for(let t=minT;t<=maxT;t++)if(cm[t]<bm){bm=cm[t];bt=t}if(bm>.35)return -1;T=bt}
+  if(T<1){let bm=1,bt=-1;for(let t=minT;t<=maxT;t++)if(cm[t]<bm){bm=cm[t];bt=t}if(bm>.4)return -1;T=bt}
   if(T<1||T>maxT)return -1;
   const a=cm[T-1],b=cm[T],c=cm[T+1],den=a+c-2*b;
   return sr/(den?T+(a-c)/(2*den):T);
@@ -368,7 +370,7 @@ function micTick(){
   if(r<.00002){quietT++;if(quietT===50)msg('No me llega sonido del micrófono. Revisa el permiso del micrófono del navegador o cierra otras apps que lo usen, y vuelve a tocar el botón.')}else quietT=0;
   const onset=r>thr*1.3&&r>env*1.35;env=Math.max(r,env*.93);if(onset)armed=true;
   if(performance.now()<muteUntil||r<thr){cand=-1;candN=0;if(r<thr*.6)lastEmit=-1;return}
-  const f=yin(mbuf,ac.sampleRate);if(f<60||f>2100){candN=0;return}
+  const f=yin(mbuf,ac.sampleRate);if(f<26||f>2200){candN=0;return}
   const m=Math.round(69+12*Math.log2(f/440));
   if(m===cand)candN++;else{cand=m;candN=1}
   if(candN===2&&(m!==lastEmit||armed)){lastEmit=m;armed=false;heard(m);flash(m,'on',250);input(m,'mic')}
