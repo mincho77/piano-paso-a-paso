@@ -29,6 +29,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 .seg{display:flex;background:rgba(0,0,0,.18);border-radius:999px;padding:3px}
 .seg button{border:0;background:none;color:#fff;padding:8px 13px;min-height:40px;border-radius:999px;font-weight:800;font-size:14px;white-space:nowrap}
 .seg button[aria-pressed=true]{background:#fff;color:var(--red2)}
+.seg.lt{background:var(--line)}.seg.lt button{color:var(--ink)}.seg.lt button[aria-pressed=true]{background:var(--red);color:#fff}
 .tabs{display:flex;gap:4px;margin-top:10px;overflow-x:auto;scrollbar-width:none}
 .tabs button{flex:none;border:0;background:none;color:#fff;padding:10px 16px;min-height:44px;border-radius:14px 14px 0 0;font-family:Fredoka,sans-serif;font-weight:600;font-size:17px;opacity:.85}
 .tabs button[aria-selected=true]{background:var(--bg);color:var(--ink);opacity:1}
@@ -127,9 +128,11 @@ body.kid .item{border-width:3px;border-radius:24px}
 body.kid .wk .lb{font-size:15px}
 body.kid .lb i{width:16px;height:16px}
 .hide{display:none!important}
+.how summary{cursor:pointer;font-weight:800;min-height:30px}.how{margin-top:10px;background:color-mix(in srgb,var(--sun) 22%,var(--bg));border-radius:14px;padding:10px 14px;font-size:15px;line-height:1.45;max-width:80ch}
 .arw{display:none;flex:none;border:0;border-radius:12px;background:#3a3046;color:#fff;width:44px;height:44px;font-size:16px}
 .exd summary{cursor:pointer;font-weight:800;color:var(--red2);min-height:32px;list-style-position:inside}
 @media(max-width:700px){
+ .how{font-size:13.5px;padding:8px 10px}
  .top{padding-top:6px}.brand span{display:none}.brand svg{width:28px;height:28px}.row1{flex-wrap:nowrap;gap:8px}.ctrls{flex-wrap:nowrap;gap:6px}
  .seg button{padding:5px 8px;min-height:34px;font-size:12px}.tabs{margin-top:6px}.tabs button{min-height:38px;padding:7px 10px;font-size:14px}
  body.playing .top{display:none}
@@ -165,7 +168,7 @@ body.kid .lb i{width:16px;height:16px}
     <button class="mic" id="mic" aria-pressed="false" aria-label="Escuchar mi piano por el micrófono"><span class="lv" id="lv"></span><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"><rect x="8" y="2" width="8" height="13" rx="4"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4"/></svg></button>
     <div class="hcol"><div class="heard" id="heard" aria-live="polite">–</div><div class="meter" id="meter" title="Volumen que llega al micrófono"><i id="mlv"></i></div></div>
     <div class="msg" id="msg">Toca las teclas de la pantalla, o pulsa el micrófono para que te escuche en tu piano.</div>
-    <button class="tap" id="tap">Tocar</button><button class="arw" id="kl2" aria-label="Teclado a la izquierda">◀</button><button class="arw" id="kr2" aria-label="Teclado a la derecha">▶</button>
+    <button class="tap" id="tap">Tocar aquí</button><button class="arw" id="kl2" aria-label="Teclado a la izquierda">◀</button><button class="arw" id="kr2" aria-label="Teclado a la derecha">▶</button>
   </div>
   <div class="knav" id="knav"><button id="kl" aria-label="Mover el teclado a la izquierda">◀ Graves</button><input type="range" id="kpos" min="0" max="1000" value="500" aria-label="Mover el teclado"><button id="kr" aria-label="Mover el teclado a la derecha">Agudos ▶</button></div>
   <div class="kbwrap" id="kbw"><div class="kb" id="kb"></div></div>
@@ -173,8 +176,8 @@ body.kid .lb i{width:16px;height:16px}
 <script>
 {
 const $=s=>document.querySelector(s);
-const LET=['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'];
-const SOL=['Do','Do♯','Re','Re♯','Mi','Fa','Fa♯','Sol','Sol♯','La','La♯','Si'];
+const LET=['C','C♯','D','E♭','E','F','F♯','G','A♭','A','B♭','B'];
+const SOL=['Do','Do♯','Re','Mi♭','Mi','Fa','Fa♯','Sol','La♭','La','Si♭','Si'];
 const COL=['#ff5a4e','#ff7a3a','#ff9f1c','#ffb627','#ffcf33','#3ecf6e','#2fc8a8','#22b8e8','#3f93f5','#5b6cff','#8a63ff','#b25bff'];
 const LO=48,HI=84;
 const store={get(k,d){try{const v=localStorage.getItem('pp_'+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem('pp_'+k,JSON.stringify(v))}catch(e){}}};
@@ -212,7 +215,7 @@ function parseSong(str){
   }
   return{steps,bad};
 }
-function toTok(m){const o=Math.floor(m/12)-1;return SOL[pc(m)].replace('♯','#')+(o>4?"'".repeat(o-4):','.repeat(Math.max(0,4-o)))}
+function toTok(m){const o=Math.floor(m/12)-1;return SOL[pc(m)].replace('♯','#').replace('♭','b')+(o>4?"'".repeat(o-4):','.repeat(Math.max(0,4-o)))}
 
 const LEVELS={1:'Explorador del teclado',2:'Pulso y oído',3:'Acordes: canciones desde ya',4:'Leer y crecer, rumbo a pro'};
 const LESSONS=[
@@ -273,10 +276,35 @@ const LESSONS=[
  k:'La mano izquierda es el oso grande que toca notas gordas abajo. La derecha toca el acorde.',
  type:'wait',song:'Do,+Do+Mi+Sol--- Fa,+Do+Fa+La--- Sol,+Si,+Re+Sol--- Do,+Do+Mi+Sol---'},
 {id:'l15',lv:4,t:'Sostenidos y bemoles',kt:'Las notas con sombrero',
- a:'Las teclas negras son sostenidos (♯, medio tono arriba) o bemoles (♭, medio tono abajo). Do♯ y Re♭ son la misma tecla. Con ellas puedes tocar en cualquier tonalidad. El siguiente paso son las escalas mayores.',
- k:'Las teclas negras son notas con sombrero: ♯ quiere decir un pasito hacia arriba.',
- type:'wait',song:'Do Do# Re Re# Mi- Re# Re Do# Do-'}
+ a:'Las teclas negras son sostenidos (♯, medio tono arriba) o bemoles (♭, medio tono abajo). Do♯ y Re♭ son la misma tecla; aquí verás Do♯ y Fa♯, y Mi♭, La♭ y Si♭, que son los nombres más usados en canciones. Con ellas puedes tocar en cualquier tonalidad. El siguiente paso son las escalas mayores.',
+ k:'Las teclas negras son notas con sombrero: ♯ quiere decir un pasito hacia arriba y ♭ un pasito hacia abajo.',
+ type:'wait',song:'Do Do# Re Mib Mi- Fa Fa# Sol- Sol Lab La Sib Si Do\'-'}
 ];
+/* pop & rock: chord progressions only (no melody or lyrics), simplified, most moved to easy keys */
+const CH={C:['Do,','Do+Mi+Sol'],G:['Sol,','Si,+Re+Sol'],Am:['La,','Do+Mi+La'],F:['Fa,','Do+Fa+La'],Em:['Mi,','Si,+Mi+Sol'],Dm:['Re,','Re+Fa+La'],
+ Gm:['Sol,','Sib,+Re+Sol'],Bb:['Sib,','Sib,+Re+Fa'],D:['Re,','Re+Fa#+La'],Bm:['Si,','Si,+Re+Fa#']};
+const POP=[
+{id:'p1',t:'Let It Be',a:'The Beatles',lv:1,bpm:72,c:'C G Am F C G F C',k:'tonalidad original'},
+{id:'p2',t:'Yellow',a:'Coldplay',lv:1,bpm:84,c:'C G F F',k:'pasada a Do'},
+{id:'p3',t:'Viva la Vida',a:'Coldplay',lv:1,bpm:96,c:'F G C Am',k:'pasada a Do'},
+{id:'p4',t:'Fix You',a:'Coldplay',lv:1,bpm:66,c:'C Em Am G',k:'pasada a Do'},
+{id:'p5',t:"Don't Stop Believin'",a:'Journey',lv:1,bpm:100,c:'C G Am F C G Em F',k:'pasada a Do'},
+{id:'p6',t:'Someone Like You',a:'Adele',lv:1,bpm:66,c:'C Em Am F',k:'pasada a Do'},
+{id:'p7',t:'Stand by Me',a:'Ben E. King',lv:1,bpm:100,c:'C C Am Am F G C C',k:'pasada a Do'},
+{id:'p8',t:'With or Without You',a:'U2',lv:1,bpm:92,c:'C G Am F',k:'pasada a Do'},
+{id:'p9',t:'Hallelujah',a:'Leonard Cohen',lv:2,bpm:70,c:'C Am C Am F G C G',k:'tonalidad original'},
+{id:'p10',t:'Clocks',a:'Coldplay',lv:2,bpm:100,c:'C Gm Gm Dm',k:'pasada a Do'},
+{id:'p11',t:'Zombie',a:'The Cranberries',lv:2,bpm:84,c:'Em C G D',k:'tonalidad original'},
+{id:'p12',t:"Knockin' on Heaven's Door",a:'Bob Dylan',lv:2,bpm:72,c:'G D Am Am G D C C',k:'tonalidad original'},
+{id:'p13',t:'The Scientist',a:'Coldplay',lv:3,bpm:72,c:'Dm Bb F F',k:'tonalidad original'}
+];
+const PATS={bloque:'Bloques',pulso:'Pulso',arpegio:'Arpegio'};
+function buildPop(it,pat){
+  return it.c.split(' ').map(n=>{const[b,ch]=CH[n],ns=ch.split('+');
+    if(pat==='pulso')return `${b}+${ch} ${ch} ${ch} ${ch}`;
+    if(pat==='arpegio')return `${b} ${ns[0]} ${ns[1]} ${ns[2]}`;
+    return `${b}+${ch}---`}).join(' ');
+}
 const SONGS=[
 {id:'s1',t:'Estrellita, ¿dónde estás?',lv:1,bpm:92,n:'Do Do Sol Sol La La Sol- Fa Fa Mi Mi Re Re Do- Sol Sol Fa Fa Mi Mi Re- Sol Sol Fa Fa Mi Mi Re- Do Do Sol Sol La La Sol- Fa Fa Mi Mi Re Re Do-'},
 {id:'s2',t:'María tenía un corderito',lv:1,bpm:100,n:'Mi Re Do Re Mi Mi Mi- Re Re Re- Mi Sol Sol- Mi Re Do Re Mi Mi Mi Mi Re Re Mi Re Do---'},
@@ -414,29 +442,29 @@ setInterval(()=>{
 },5000);
 
 /* ---------- staff ---------- */
-const LIDX=[0,0,1,1,2,3,3,4,4,5,5,6];
+const LIDX=[0,0,1,2,2,3,3,4,5,5,6,6];
 const stepOf=m=>(Math.floor(m/12)-1)*7+LIDX[pc(m)];
-function drawStaff(svg,steps,cur){
+function drawStaff(svg,steps,cur,opt=(P&&svg.id==='staff'?P.sopt:null)){
   const W=svg.clientWidth||600,H=svg.clientHeight||170,gap=H<150?10:12,bot=Math.round(H*.61),y=s=>bot-(s-30)*gap/2,x0=58;
   const per=Math.max(4,Math.floor((W-x0-10)/54)),start=Math.max(0,Math.min(cur-1,steps.length-per)),slots=steps.slice(start,start+per),dx=(W-x0-10)/per;
   let h='';for(let i=0;i<5;i++)h+=`<line x1="6" x2="${W-6}" y1="${bot-i*gap}" y2="${bot-i*gap}" stroke="currentColor" stroke-opacity=".45"/>`;
   h+=`<text x="8" y="${bot+6}" font-size="62" font-family="'Noto Music',serif" fill="currentColor">𝄞</text>`;
   slots.forEach((st,j)=>{
-    const i=start+j,cx=x0+dx*j+dx/2,op=i<cur?.3:1;
+    const i=start+j,cx=x0+dx*j+dx/2,op=i<cur?.3:1,hitC=opt&&opt.hits&&opt.hits.has(i)?'#16b06a':null;
     if(i===cur)h+=`<rect x="${cx-dx/2+3}" y="8" width="${dx-6}" height="${H-12}" rx="12" fill="#ffc93c" fill-opacity=".28"/>`;
     if(!st.notes.length){h+=`<rect x="${cx-7}" y="${bot-2*gap-3}" width="14" height="6" fill="currentColor" opacity="${op}"/>`;return}
     const ss=st.notes.map(stepOf),avg=ss.reduce((a,b)=>a+b,0)/ss.length,up=avg<34;
-    h+=`<g opacity="${op}">`;
+    h+=`<g opacity="${hitC?1:op}">`;
     for(const s of ss){for(let l=28;l>=s;l-=2)if(l<30)h+=`<line x1="${cx-12}" x2="${cx+12}" y1="${y(l)}" y2="${y(l)}" stroke="currentColor"/>`;
       for(let l=40;l<=s;l+=2)h+=`<line x1="${cx-12}" x2="${cx+12}" y1="${y(l)}" y2="${y(l)}" stroke="currentColor"/>`}
-    st.notes.forEach((m,k)=>{const s=ss[k],c=kid()?COL[pc(m)]:'currentColor',hol=st.dur>=2;
+    st.notes.forEach((m,k)=>{const s=ss[k],c=hitC||(kid()?COL[pc(m)]:'currentColor'),hol=st.dur>=2;
       h+=`<ellipse cx="${cx}" cy="${y(s)}" rx="7" ry="5.2" transform="rotate(-20 ${cx} ${y(s)})" fill="${hol?'none':c}" stroke="${c}" stroke-width="${hol?2.4:1}"/>`;
-      if([1,3,6,8,10].includes(pc(m)))h+=`<text x="${cx-20}" y="${y(s)+5}" font-size="16" fill="currentColor">♯</text>`;
+      if([1,3,6,8,10].includes(pc(m)))h+=`<text x="${cx-20}" y="${y(s)+5}" font-size="16" fill="currentColor">${[1,6].includes(pc(m))?'♯':'♭'}</text>`;
       if(st.dur%1.5===0&&st.dur<4||st.dur===.75)h+=`<circle cx="${cx+12}" cy="${y(s)-2}" r="2" fill="currentColor"/>`});
     if(st.dur<4){const hi=Math.max(...ss),lo=Math.min(...ss),sx=up?cx+6.5:cx-6.5,y1=up?y(lo):y(hi),y2=up?y(hi)-34:y(lo)+34;
       h+=`<line x1="${sx}" x2="${sx}" y1="${y1}" y2="${y2}" stroke="currentColor" stroke-width="1.6"/>`;
       if(st.dur<=.75)h+=`<path d="M${sx} ${y2}q${up?10:10} ${up?10:-10} 6 ${up?22:-22}" fill="none" stroke="currentColor" stroke-width="2"/>`}
-    const lab=st.notes.length>2?chordName(st.notes):st.notes.map(m=>S.nota==='both'?SOL[pc(m)]:nm(m)).join('+');
+    const lab=opt&&opt.labels?opt.labels[i]:st.notes.length>2?chordName(st.notes):st.notes.map(m=>S.nota==='both'?SOL[pc(m)]:nm(m)).join('+');
     h+=`<text x="${cx}" y="${H-6}" text-anchor="middle" font-family="Fredoka,sans-serif" font-size="14" font-weight="600" fill="${kid()&&st.notes.length===1?COL[pc(st.notes[0])]:'currentColor'}">${esc(lab)}</text></g>`;
   });
   svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.innerHTML=h;
@@ -444,7 +472,8 @@ function drawStaff(svg,steps,cur){
 function chordName(ns){
   const set=[...new Set(ns.map(pc))];
   for(const r of set){const iv=set.map(p=>(p-r+12)%12).sort((a,b)=>a-b).join();
-    if(iv==='0,4,7')return S.nota==='let'?LET[r]:SOL[r];if(iv==='0,3,7')return (S.nota==='let'?LET[r]:SOL[r])+'m'}
+    const FL=S.nota==='let'?['C','C♯','D','E♭','E','F','F♯','G','A♭','A','B♭','B']:['Do','Do♯','Re','Mi♭','Mi','Fa','Fa♯','Sol','La♭','La','Si♭','Si'];
+    if(iv==='0,4,7')return FL[r];if(iv==='0,3,7')return FL[r]+'m'}
   return ns.map(m=>SOL[pc(m)]).join('+');
 }
 
@@ -456,45 +485,51 @@ function setProg(r){const e=$('#pg');if(e)e.style.width=Math.round(r*100)+'%'}
 function stopPlayer(){clearTimers();if(P)P.run=null;setTargets([],false);setFingers(null);clearFound();$('#tap').classList.remove('show')}
 function open(kind,id){
   stopPlayer();
-  const item=kind==='lesson'?LESSONS.find(l=>l.id===id):kind==='song'?SONGS.find(s=>s.id===id):mySongs.find(s=>s.id===id);
+  const item=kind==='lesson'?LESSONS.find(l=>l.id===id):kind==='song'?SONGS.find(s=>s.id===id):kind==='pop'?POP.find(s=>s.id===id):mySongs.find(s=>s.id===id);
   if(!item)return;
-  const src=item.song||item.n||'',parsed=parseSong(src);
+  const pat=store.get('pat','bloque'),src=kind==='pop'?buildPop(item,pat):item.song||item.n||'',parsed=item.type==='rhythm'?{steps:item.pat.map(d=>({notes:[60],dur:d}))}:parseSong(src);
   const baseBpm=item.bpm||84;
-  P={kind,item,steps:parsed.steps,i:0,miss:0,timers:[],bpm:Math.round(baseBpm*(kid()?.85:1)),mode:item.type==='find'||item.type==='ear'||item.type==='rhythm'?item.type:'wait'};
+  P={pat,kind,item,steps:parsed.steps,i:0,miss:0,timers:[],bpm:Math.round(baseBpm*(kid()?.85:1)),mode:item.type==='find'||item.type==='ear'||item.type==='rhythm'?item.type:'wait',sopt:item.type==='rhythm'?{labels:item.pat.map(d=>({1:'negra 1',2:'blanca 2',4:'redonda 4'})[d]),hits:new Set()}:null};
   renderPlayer();
 }
 function renderPlayer(){
   const it=P.item,isL=P.kind==='lesson',k=kid();
-  const title=isL?(k?it.kt:it.t):it.t;
-  const ex=isL?`<details class="exd" ${innerWidth>700?'open':''}><summary>Explicación</summary><div class="expl"><p>${esc(k?it.k:it.a)}</p></div></details>${it.ins?`<p class="expl" style="margin:6px 0 0"><b>${esc(it.ins)}</b></p>`:''}`:`<div class="expl muted"><p>${k?'Escucha la canción primero. Luego tócala: la app espera a que encuentres cada nota.':'Escúchala, luego tócala A mi ritmo (la app espera cada nota). Cuando la domines, súbele el reto Con ritmo.'}</p></div>`;
+  const title=isL?(k?it.kt:it.t):P.kind==='pop'?`${it.t} · ${it.a}`:it.t;
+  const ex=isL?`<details class="exd" ${innerWidth>700?'open':''}><summary>Explicación</summary><div class="expl"><p>${esc(k?it.k:it.a)}</p></div></details>${it.ins?`<p class="expl" style="margin:6px 0 0"><b>${esc(it.ins)}</b></p>`:''}`:'';
   const seqT=P.mode==='wait'||P.mode==='listen'||P.mode==='tempo';
+  const isR=it.type==='rhythm';
   $('#view').innerHTML=`
   <div class="ph"><button class="btn" id="back">← Volver</button><h1>${esc(title)}</h1></div>
   ${ex}
+  ${P.kind==='pop'?`<p class="expl" style="margin:4px 0 0">Acordes: <b>${esc(it.c.split(' ').map(c=>S.nota==='let'?c:c.replace(/^([A-G])(b?)/,(x,l,f)=>({C:'Do',D:'Re',E:'Mi',F:'Fa',G:'Sol',A:'La',B:'Si'})[l]+(f?'♭':''))).join(' · '))}</b> <span class="muted">(${esc(it.k)}, versión simplificada)</span></p>
+  <div class="bar" style="margin-top:8px"><b>Patrón:</b><div class="seg lt" id="pat">${Object.entries(PATS).map(([kk,v])=>`<button data-v="${kk}" aria-pressed="${P.pat===kk}">${v}</button>`).join('')}</div></div>`:''}
+  <details class="how" ${seenHow(it)?'':'open'}><summary>Cómo se hace</summary><div>${howText(it).replace(/^<b>Cómo se (hace|juega):<\/b> /,'')}</div></details>
   <div class="bar" style="margin-top:10px">
    ${seqT?`<button class="btn" data-mode="listen">Escuchar</button><button class="btn" data-mode="wait">A mi ritmo</button><button class="btn" data-mode="tempo">Con ritmo</button>
    <label class="tempo">Velocidad <input type="range" id="bpm" min="40" max="150" value="${P.bpm}"><span id="bpmv">${P.bpm}</span></label>`:''}
    ${seqT||P.mode==='ear'?`<button class="btn sun" id="rst">↺ Reiniciar</button>`:''}
-   ${P.mode==='rhythm'?`<button class="btn pri" id="go">Empezar / Reiniciar</button><label class="tempo">Velocidad <input type="range" id="bpm" min="50" max="120" value="${P.bpm}"><span id="bpmv">${P.bpm}</span></label>`:''}
+   ${isR?`<button class="btn" id="rex">Escuchar ejemplo</button><button class="btn pri" id="go">Empezar / Reiniciar</button><label class="tempo">Velocidad <input type="range" id="bpm" min="50" max="120" value="${P.bpm}"><span id="bpmv">${P.bpm}</span></label>`:''}
    ${P.mode==='ear'?`<button class="btn pri" id="go">Empezar</button><button class="btn" id="again">Otra vez</button>`:''}
    ${P.mode==='find'?`<button class="btn sun" id="go">↺ Reiniciar</button>`:''}
   </div>
   <div class="stage">
    <div class="prog"><i id="pg"></i></div>
-   <div id="vis">${seqT?'<svg class="staff" id="staff" role="img" aria-label="Pentagrama"></svg>':''}</div>
+   <div id="vis">${seqT||isR?'<svg class="staff" id="staff" role="img" aria-label="Pentagrama"></svg>':''}</div>
    <div class="fb" id="fb"></div>
    <div id="donebox"></div>
   </div>`;
   $('#back').onclick=()=>{stopPlayer();P=null;render()};document.body.classList.add('playing');
   document.querySelectorAll('[data-mode]').forEach(b=>{b.setAttribute('aria-pressed',b.dataset.mode===P.mode);b.onclick=()=>startMode(b.dataset.mode)});
   const bpm=$('#bpm');if(bpm)bpm.oninput=()=>{P.bpm=+bpm.value;$('#bpmv').textContent=P.bpm};
-  const go=$('#go');if(go)go.onclick=()=>startMode(P.mode);
-  const rst=$('#rst');if(rst)rst.onclick=()=>{startMode(P.mode==='listen'?'wait':P.mode);fb(kid()?'¡Empezamos otra vez!':'Reiniciado: desde la primera nota')};
+  const go=$('#go');if(go)go.onclick=()=>startMode(it.type==='rhythm'||it.type==='ear'||it.type==='find'?it.type:P.mode);
+  const patEl=$('#pat');if(patEl)patEl.onclick=e=>{const b=e.target.closest('button');if(!b)return;store.set('pat',b.dataset.v);open('pop',it.id)};
+  const rex=$('#rex');if(rex)rex.onclick=()=>startMode('listen');
+  const rst=$('#rst');if(rst)rst.onclick=()=>{startMode(it.type==='ear'?'ear':P.mode==='listen'?'wait':P.mode);fb(kid()?'¡Empezamos otra vez!':'Reiniciado: desde la primera nota')};
   const ag=$('#again');if(ag)ag.onclick=()=>{if(P.seq)playSeq(P.seq)};
   setFingers(it.fingers);
   if(seqT)startMode(P.mode==='listen'?'wait':P.mode,true);
   else if(P.mode==='find')startMode('find');
-  else if(P.mode==='rhythm'){renderRh();fb(k?'¿List@? Pulsa Empezar':'Pulsa Empezar cuando estés listo')}
+  else if(P.mode==='rhythm'){setTargets([60]);const sv=$('#staff');if(sv)drawStaff(sv,P.steps,-1);fb(k?'Primero pulsa Escuchar ejemplo':'Primero pulsa Escuchar ejemplo, luego Empezar')}
   else fb(k?'Pulsa Empezar y escucha':'Pulsa Empezar y escucha las notas');
 }
 function startMode(mode,quiet){
@@ -504,10 +539,26 @@ function startMode(mode,quiet){
   if(mode==='wait'){skipRests();showStep();fb(quiet?'':(kid()?'¡Tu turno! Toca la tecla que brilla':'Tu turno: toca la nota marcada'));if(quiet)fb(kid()?'Toca la tecla que brilla':'Toca la nota marcada, o pulsa Escuchar primero')}
   else if(mode==='listen')timeline(true);
   else if(mode==='tempo')timeline(false);
-  else if(mode==='find'){clearFound();P.left=new Set(P.item.tg);setTargets([],false);setProg(0);fb(P.item.ins);
+  else if(mode==='find'){clearFound();P.left=new Set(P.item.tg);setTargets([],false);setProg(0);fb(`Llevas 0 de ${P.item.tg.length}`);
     const w=$('#kbw'),k=keys[P.item.tg[0]];if(k)w.scrollBy({left:k.getBoundingClientRect().left-w.getBoundingClientRect().left-20,behavior:'smooth'})}
   else if(mode==='ear'){P.round=0;earRound()}
   else if(mode==='rhythm')startRhythm();
+}
+function seenHow(it){const k=(P?P.kind:'')+':'+it.id,seen=store.get('seen',{});if(innerWidth>700)return false;const r=!!seen[k];seen[k]=1;store.set('seen',seen);return r}
+function howText(it){
+  const T=it.type,k=kid();
+  if(T==='rhythm')return k?'<b>Cómo se juega:</b> 1) Pulsa <b>Escuchar ejemplo</b>. 2) Pulsa <b>Empezar</b>: suenan 4 clics para contar (1, 2, 3, 4). 3) Toca la tecla <b>Do que brilla</b> (o el botón amarillo) cuando empiece cada nota. La negra dura 1 clic, la blanca 2 y la redonda 4: en esas no toques otra vez, solo cuenta.'
+    :'<b>Cómo se hace:</b> 1) Pulsa <b>Escuchar ejemplo</b> para oír el ritmo. 2) Pulsa <b>Empezar</b>: suenan 4 clics de entrada (cuenta 1, 2, 3, 4). 3) Toca la tecla <b>Do</b> que brilla (o el botón amarillo <b>Tocar aquí</b>) justo cuando empieza cada figura. La negra dura 1 clic, la blanca 2 y la redonda 4: mantén la tecla y cuenta, sin volver a tocar. <b>Se evalúa</b> cada nota que toques a tiempo; se pone verde en el pentagrama.';
+  if(T==='ear')return '<b>Cómo se hace:</b> pulsa <b>Empezar</b>. La app toca 3 notas, cada una puede ser Do, Re o Mi (las 3 teclas que brillan). Cuando diga <b>Tu turno</b>, tócalas en el mismo orden. Si fallas, las vuelve a tocar; <b>Otra vez</b> las repite cuando quieras. Son 5 rondas.';
+  if(T==='find')return `<b>Cómo se hace:</b> ${esc(it.ins)} Toca cada una una sola vez; las que encuentres se ponen verdes. Si no las ves todas, mueve el teclado con ◀ ▶. <b>Se evalúa</b> cuántas tocas mal.`;
+  if(P&&P.kind==='pop'){const pt={bloque:'<b>Bloques:</b> en cada acorde, la mano izquierda toca la nota grave y la derecha las 3 notas del acorde, todo junto; mantenlo 4 tiempos.',pulso:'<b>Pulso:</b> en el tiempo 1 tocas bajo + acorde; en los tiempos 2, 3 y 4 repites solo el acorde con la derecha. Es el acompañamiento típico de balada pop.',arpegio:'<b>Arpegio:</b> tocas las notas una por una: el bajo con la izquierda y luego las 3 notas del acorde con la derecha. Suena como piano de Coldplay.'}[P.pat];
+    return `<b>Cómo se hace:</b> aquí no tocas la melodía, tocas el <b>acompañamiento</b> con acordes, como un pianista de banda. ${pt} Pulsa <b>Escuchar</b>, luego <b>A mi ritmo</b> (la app espera) y al final <b>Con ritmo</b>. Mientras tocas puedes cantar la canción encima. Antes conviene haber hecho las lecciones 9 a 14.`}
+  const steps=parseSong(it.song||it.n||'').steps,ch=steps.some(s=>s.notes.length>1),lh=steps.some(s=>s.notes.length>3);
+  let h='<b>Cómo se hace:</b> 1) Pulsa <b>Escuchar</b> para oírlo. 2) En <b>A mi ritmo</b> toca la tecla que brilla; la app espera y avanza cuando aciertas (en el pentagrama, la nota en amarillo es la actual). 3) Cuando te salga, prueba <b>Con ritmo</b>: las notas avanzan solas tras 4 clics de entrada.';
+  if(it.fingers)h+=' Usa el dedo que indica el <b>número rojo</b> de cada tecla.';
+  if(ch)h+=' Cuando brillan <b>varias teclas a la vez</b> es un acorde: tócalas juntas (en la pantalla, una tras otra).';
+  if(lh)h+=' La tecla de más abajo la toca la <b>mano izquierda</b>, las otras la derecha. Si no la ves, usa ◀.';
+  return h;
 }
 function skipRests(){while(P.steps[P.i]&&!P.steps[P.i].notes.length)P.i++}
 function showStep(){
@@ -516,20 +567,20 @@ function showStep(){
 }
 function beatMs(){return 60000/P.bpm}
 function timeline(play){
-  const run=P.run,b=beatMs(),lead=play?300:b*4+300;let t=0;
+  const ci=!play||P.item.type==='rhythm',run=P.run,b=beatMs(),lead=ci?b*4+300:300;let t=0;
   setTargets([],false);
-  if(!play){for(let c=0;c<4;c++){click(c===0,(300+c*b)/1000);P.timers.push(setTimeout(()=>{if(P.run===run)fb(String(c+1),'')},300+c*b))}}
+  if(ci){for(let c=0;c<4;c++){click(c===0,(300+c*b)/1000);P.timers.push(setTimeout(()=>{if(P.run===run)fb(String(c+1),'')},300+c*b))}}
   P.steps.forEach((st,i)=>{
     const at=lead+t*b;
     P.timers.push(setTimeout(()=>{if(P.run!==run)return;P.i=i;P.t=performance.now();showStep();
-      if(play){st.notes.forEach(m=>{tone(m,st.dur*b/1000*.95,.6);flash(m,'on',Math.min(500,st.dur*b))});fb(st.notes.length?st.notes.map(nm).join(' + '):'(silencio)')}
+      if(play){st.notes.forEach(m=>{tone(m,st.dur*b/1000*.95,.6);flash(m,'on',Math.min(500,st.dur*b))});fb(P.item.type==='rhythm'?P.sopt.labels[i]:st.notes.length?st.notes.map(nm).join(' + '):'(silencio)')}
       else if(i===0)fb(kid()?'¡Ahora!':'¡Ya!')},at));
-    if(!play)for(let k=0;k<Math.ceil(st.dur);k++)if(Number.isInteger(t+k))click(false,(at+k*b)/1000);
+    if(ci)for(let k=0;k<Math.ceil(st.dur);k++)if(Number.isInteger(t+k))click(false,(at+k*b)/1000);
     t+=st.dur;
   });
   P.timers.push(setTimeout(()=>{if(P.run!==run)return;P.i=P.steps.length;setTargets([],false);setProg(1);
-    if(play){fb(kid()?'¡Ahora tú! Pulsa A mi ritmo':'Ahora tú: pulsa A mi ritmo o Con ritmo');const sv=$('#staff');if(sv)drawStaff(sv,P.steps,0)}
-    else{const n=P.steps.filter(s=>s.notes.length).length;finish(P.hits.size/n)}},lead+t*b+400));
+    if(play){fb(P.item.type==='rhythm'?'Ahora tú: pulsa Empezar':kid()?'¡Ahora tú! Pulsa A mi ritmo':'Ahora tú: pulsa A mi ritmo o Con ritmo');const sv=$('#staff');if(sv)drawStaff(sv,P.steps,0);if(P.item.type==='rhythm')setTargets([60],false)}
+    else{const n=P.steps.filter(s=>s.notes.length).length;finish(P.hits.size/n,`Acertaste ${P.hits.size} de ${n} notas a tiempo.`)}},lead+t*b+400));
 }
 function match(st,m,src){return st.notes.some(n=>src==='mic'?pc(n)===pc(m):n===m)}
 function input(m,src){
@@ -546,7 +597,7 @@ function input(m,src){
     P.got=new Set();P.stepMiss=0;P.i++;skipRests();
     const praise=kid()?['¡Muy bien!','¡Súper!','¡Eso es!','¡Genial!']:['Bien','Correcto','Eso es','Muy bien'];
     fb(praise[Math.floor(Math.random()*praise.length)],'good');
-    if(P.i>=P.steps.length){setTargets([]);setProg(1);const sv=$('#staff');if(sv)drawStaff(sv,P.steps,P.steps.length);finish(P.miss===0?1:P.miss<=3?.8:.5)}else showStep();
+    if(P.i>=P.steps.length){setTargets([]);setProg(1);const sv=$('#staff');if(sv)drawStaff(sv,P.steps,P.steps.length);finish(P.miss===0?1:P.miss<=3?.8:.5,P.miss?`Terminaste con ${P.miss} ${P.miss===1?'error':'errores'}.`:'Sin ningún error.')}else showStep();
   }else if(P.mode==='tempo'){
     if(!st)return;
     if(match(st,m,src)&&!P.hits.has(P.i)){P.hits.add(P.i);flash(m,'hit')}
@@ -556,52 +607,50 @@ function input(m,src){
     if(hit===null&&src==='mic')hit=[...P.left].find(n=>pc(n)===pc(m))??null;
     if(hit===null){P.miss++;flash(m,'bad');fb(P.item.tg.includes(m)?'Esa ya la encontraste':'Esa no es. Mira bien el patrón','bad');return}
     P.left.delete(hit);keys[hit].classList.add('found');setProg(1-P.left.size/P.item.tg.length);
-    fb(P.left.size?`¡Sí! Te faltan ${P.left.size}`:'¡Todas!','good');
-    if(!P.left.size)finish(P.miss===0?1:P.miss<=2?.8:.5);
+    fb(P.left.size?`¡Sí! Llevas ${P.item.tg.length-P.left.size} de ${P.item.tg.length}`:'¡Todas!','good');
+    if(!P.left.size)finish(P.miss===0?1:P.miss<=2?.8:.5,P.miss?`Encontraste todas, con ${P.miss} ${P.miss===1?'error':'errores'}.`:'Encontraste todas sin errores.');
   }else if(P.mode==='ear'){
     if(P.listening||!P.seq)return;
     if(src==='mic'?pc(m)===pc(P.seq[P.pos]):m===P.seq[P.pos]){flash(m,'hit');P.pos++;drawDots();
       if(P.pos===P.seq.length){P.round++;setProg(P.round/P.item.rounds);
-        if(P.round>=P.item.rounds)finish(P.miss===0?1:P.miss<=2?.8:.5);
+        if(P.round>=P.item.rounds)finish(P.miss===0?1:P.miss<=2?.8:.5,`Completaste ${P.item.rounds} rondas con ${P.miss} ${P.miss===1?'error':'errores'}.`);
         else{fb(kid()?'¡Loro campeón!':'Exacto','good');P.listening=true;P.timers.push(setTimeout(earRound,900))}}}
     else{P.miss++;flash(m,'bad');fb('Casi. Escucha otra vez','bad');P.pos=0;drawDots();P.listening=true;P.timers.push(setTimeout(()=>playSeq(P.seq),900))}
   }else if(P.mode==='rhythm')rhythmTap();
 }
 function earRound(){const L=P.item;P.seq=Array.from({length:L.len},()=>L.pool[Math.floor(Math.random()*L.pool.length)]);P.pos=0;setTargets(L.pool);drawDots();playSeq(P.seq)}
-function drawDots(){$('#vis').innerHTML=`<div class="dots">${P.seq.map((m,i)=>`<i class="${i<P.pos?'ok':''}"></i>`).join('')}</div>`}
+function drawDots(){$('#vis').innerHTML=`<p class="muted" style="text-align:center;margin:6px 0 0">Ronda ${Math.min(P.round+1,P.item.rounds)} de ${P.item.rounds} · nota ${Math.min(P.pos+1,P.seq.length)} de ${P.seq.length}</p><div class="dots">${P.seq.map((m,i)=>`<i class="${i<P.pos?'ok':''}"></i>`).join('')}</div>`}
 function playSeq(seq){
   const run=P.run;P.listening=true;fb(kid()?'Escucha…':'Escucha…');
   seq.forEach((m,i)=>P.timers.push(setTimeout(()=>{if(P.run===run)tone(m,.6)},400+i*650)));
   P.timers.push(setTimeout(()=>{if(P.run!==run)return;P.listening=false;fb('Tu turno: repítelas')},400+seq.length*650+200));
 }
-function renderRh(){
-  const pat=P.item.pat,lab={1:'negra · 1',2:'blanca · 2',4:'redonda · 4'};
-  $('#vis').innerHTML=`<div class="rh" id="rh">${pat.map(d=>`<div style="width:${d*56}px">${lab[d]||d}</div>`).join('')}</div>`;
-}
 function startRhythm(){
-  renderRh();const pat=P.item.pat,b=beatMs(),run=P.run;let t=0;P.on=pat.map(d=>{const o=t;t+=d;return o});P.rh=new Set();P.extra=0;
-  P.t0=performance.now()+300+4*b;$('#tap').classList.add('show');
-  for(let c=0;c<4+t;c++){click(c%4===0,(300+c*b)/1000);if(c<4)P.timers.push(setTimeout(()=>{if(P.run===run)fb(['Uno','Dos','Tres','Cuatro'][c])},300+c*b))}
-  const cells=document.querySelectorAll('#rh div');
-  P.on.forEach((o,i)=>P.timers.push(setTimeout(()=>{if(P.run!==run)return;cells.forEach(c=>c.classList.remove('now'));cells[i].classList.add('now');if(i===0)fb('¡Toca!');cells[i].scrollIntoView({block:'nearest',inline:'center'})},300+(4+o)*b)));
-  P.timers.push(setTimeout(()=>{if(P.run!==run)return;$('#tap').classList.remove('show');finish(Math.max(0,(P.rh.size-P.extra*.5)/pat.length))},300+(4+t)*b+300));
+  const pat=P.item.pat,b=beatMs(),run=P.run;let t=0;P.on=pat.map(d=>{const o=t;t+=d;return o});P.rh=new Set();P.extra=0;P.sopt.hits=new Set();
+  P.t0=performance.now()+300+4*b;$('#tap').classList.add('show');setTargets([60]);
+  const sv=$('#staff');if(sv)drawStaff(sv,P.steps,-1);setProg(0);
+  for(let c=0;c<4+t;c++){click(c%4===0,(300+c*b)/1000);if(c<4)P.timers.push(setTimeout(()=>{if(P.run===run)fb(`Cuenta: ${c+1}`)},300+c*b))}
+  P.on.forEach((o,i)=>P.timers.push(setTimeout(()=>{if(P.run!==run)return;P.i=i;const sv=$('#staff');if(sv)drawStaff(sv,P.steps,i);if(i===0)fb('¡Toca Do ahora!')},300+(4+o)*b-40)));
+  P.timers.push(setTimeout(()=>{if(P.run!==run)return;$('#tap').classList.remove('show');finish(Math.max(0,(P.rh.size-P.extra*.5)/pat.length),`Acertaste ${P.rh.size} de ${pat.length} notas a tiempo${P.extra?` y tocaste ${P.extra} de más`:''}.`)},300+(4+t)*b+400));
 }
 function rhythmTap(){
-  if(!P.on)return;const now=performance.now()-P.t0,b=beatMs(),tol=kid()?260:180;
-  let best=-1,bd=1e9;P.on.forEach((o,i)=>{const d=Math.abs(now-o*b);if(d<bd&&!P.rh.has(i)){bd=d;best=i}});
-  const cells=document.querySelectorAll('#rh div');
-  if(best>=0&&bd<tol){P.rh.add(best);cells[best].classList.add('ok');setProg(P.rh.size/P.on.length)}else if(now>-200)P.extra++;
+  if(!P.on)return;const now=performance.now()-P.t0,b=beatMs(),tol=kid()?260:190;
+  if(now<-tol){fb('Espera: todavía estamos contando','bad');return}
+  let best=-1,bd=1e9,sd=0;P.on.forEach((o,i)=>{const d=now-o*b;if(Math.abs(d)<bd&&!P.rh.has(i)){bd=Math.abs(d);sd=d;best=i}});
+  if(best>=0&&bd<tol){P.rh.add(best);P.sopt.hits.add(best);setProg(P.rh.size/P.on.length);flash(60,'hit');
+    fb(bd<tol*.45?'¡A tiempo!':sd<0?'Bien, un poquito antes':'Bien, un poquito tarde','good');const sv=$('#staff');if(sv)drawStaff(sv,P.steps,P.i)}
+  else{P.extra++;fb('Fuera de tiempo: toca solo cuando empieza cada nota','bad')}
 }
 $('#tap').addEventListener('pointerdown',e=>{e.preventDefault();click(true);input(-1,'tap')});
-function finish(r){
+function finish(r,detail){
   P.run=null;clearTimers();$('#tap').classList.remove('show');
   const n=r>=.9?3:r>=.7?2:r>=.4?1:0,id=P.item.id,pp=prog[S.profile];
   if(P.kind!=='mine'&&n>(pp.stars[id]||0)){pp.stars[id]=n;store.set('prog',prog)}
   const k=kid(),msgs=k?['¡Sigue intentando, tú puedes!','¡Bien hecho!','¡Muy bien!','¡Eres un campeón del piano!']:['Casi. Repite con calma, más lento.','Bien. Repite para afinar.','Muy bien.','Excelente, perfecto.'];
   let nextBtn='';
   if(P.kind==='lesson'){const i=LESSONS.indexOf(P.item);if(LESSONS[i+1])nextBtn=`<button class="btn pri" id="nx">Siguiente lección →</button>`}
-  $('#donebox').innerHTML=`<div class="done"><div><div class="stars">${star(n>0)+star(n>1)+star(n>2)}</div><h2 style="margin:10px 0 14px;font-size:28px">${msgs[n]}</h2><div class="bar" style="justify-content:center"><button class="btn" id="rp">Otra vez</button>${nextBtn}</div></div></div>`;
-  $('#rp').onclick=()=>startMode(P.mode==='listen'?'wait':P.mode);
+  $('#donebox').innerHTML=`<div class="done"><div><div class="stars">${star(n>0)+star(n>1)+star(n>2)}</div><h2 style="margin:10px 0 6px;font-size:28px">${msgs[n]}</h2>${detail?`<p class="muted" style="margin:0 0 12px">${esc(detail)}</p>`:'<div style="height:8px"></div>'}<div class="bar" style="justify-content:center"><button class="btn" id="rp">Otra vez</button>${nextBtn}</div></div></div>`;
+  $('#rp').onclick=()=>startMode(P.item.type==='rhythm'?'rhythm':P.mode==='listen'?'wait':P.mode);
   const nx=$('#nx');if(nx)nx.onclick=()=>{const i=LESSONS.indexOf(P.item);open('lesson',LESSONS[i+1].id)};
   fb('');setTargets([],false);$('.stage')&&$('.stage').classList.add('fin');
   if(n>=2&&!stream)[60,64,67,72].forEach((m,i)=>tone(m,.5,.35,i*.09));
@@ -626,7 +675,9 @@ function render(){
     v.innerHTML=h;
   }else if(tab==='can'){
     const all=SONGS.map(s=>({...s,kind:'song'})).concat(mySongs.map(s=>({...s,kind:'mine',lv:0})));
-    v.innerHTML=warn+`<div class="lvl" style="margin-top:0"><h2>Canciones</h2><span class="muted">Escucha, toca a tu ritmo o con ritmo.</span></div>
+    v.innerHTML=warn+`<div class="lvl" style="margin-top:0"><h2>Pop y rock con acordes</h2><span class="muted">Acompaña canciones famosas con 3 o 4 acordes. Elige patrón: bloques, pulso o arpegio.</span></div>
+    <div class="grid">${POP.map(s=>`<button class="item" data-open="pop:${s.id}"><span class="n">${['','Fácil','Intermedia','Reto'][s.lv]} · ${esc(s.a)}</span><h3>${esc(s.t)}</h3><span class="meta">${stars(pp.stars[s.id]||0)}<span>${esc(s.c.split(' ').filter((c,i,a)=>a.indexOf(c)===i).join(' '))}</span></span></button>`).join('')}</div>
+    <div class="lvl"><h2>Melodías</h2><span class="muted">Escucha, toca a tu ritmo o con ritmo.</span></div>
     <div class="grid">${all.map(s=>`<button class="item" data-open="${s.kind}:${esc(s.id)}"><span class="n">${s.kind==='mine'?'Mi canción':['','Fácil','Intermedia','Reto'][s.lv]}</span><h3>${esc(s.t)}</h3><span class="meta">${s.kind==='mine'?`<span>${parseSong(s.n).steps.length} notas</span>`:stars(pp.stars[s.id]||0)}<span>Tocar</span></span></button>`).join('')}</div>
     <div class="card" style="margin-top:24px"><h3 style="font-size:20px">Agrega tu propia canción</h3>
     <p class="muted" style="margin:6px 0 10px">Escribe las notas separadas por espacios, en solfeo o en letras: <code>Do Re Mi</code> o <code>C D E</code>. Un guion alarga la nota un pulso (<code>Sol-</code> = blanca), <code>/</code> la hace corta (corchea), <code>'</code> sube una octava (<code>Do'</code>) y <code>,</code> la baja. Acordes con +: <code>Do+Mi+Sol</code>. Sostenido con #: <code>Fa#</code>.</p>
@@ -643,7 +694,7 @@ function render(){
     <div class="stage"><svg class="staff" id="free" role="img" aria-label="Notas que tocaste"></svg></div>
     <div class="bar" style="margin-top:12px"><button class="btn" id="fc">Borrar</button><button class="btn" id="fp">Escuchar lo que toqué</button><button class="btn pri" id="fs">Guardar como canción</button>
     <label class="bar" style="font-weight:700"><input type="checkbox" id="lab" ${S.labels?'checked':''} style="width:22px;height:22px;accent-color:var(--red)"> Nombres en las teclas</label></div>
-    <div class="bar" style="margin-top:12px"><b>Sensibilidad del micrófono</b><div class="seg" id="sens" style="background:var(--line)">${['Baja','Media','Alta','Máxima'].map((t,i)=>`<button data-v="${i}" aria-pressed="${(S.sens??2)===i}" style="color:var(--ink)">${t}</button>`).join('')}</div></div>
+    <div class="bar" style="margin-top:12px"><b>Sensibilidad del micrófono</b><div class="seg lt" id="sens">${['Baja','Media','Alta','Máxima'].map((t,i)=>`<button data-v="${i}" aria-pressed="${(S.sens??2)===i}">${t}</button>`).join('')}</div></div>
     <p class="muted">Consejo: con el micrófono encendido, toca una nota a la vez en tu piano y mira si la app la reconoce. La barra bajo la nota muestra cuánto sonido llega: se pone verde cuando es suficiente. Si la nota no aparece, acerca la tableta al piano o sube la sensibilidad. Si oye ruido sin que toques, bájala.</p>`;
     drawFree();
     $('#fc').onclick=()=>{free=[];drawFree()};
