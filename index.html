@@ -211,7 +211,7 @@ function parseSong(str){
     if(m[1]==='_'){steps.push({notes:[],dur:d});continue}
     const ns=m[1].split('+').map(parseNote);
     if(!m[1]||ns.some(n=>n===null)){bad.push(tok);continue}
-    steps.push({notes:ns,dur:d});
+    steps.push({notes:ns,dur:d,sh:/[#♯]/.test(m[1])});
   }
   return{steps,bad};
 }
@@ -296,6 +296,7 @@ const POP=[
 {id:'p10',t:'Clocks',a:'Coldplay',lv:2,bpm:100,c:'C Gm Gm Dm',k:'pasada a Do'},
 {id:'p11',t:'Zombie',a:'The Cranberries',lv:2,bpm:84,c:'Em C G D',k:'tonalidad original'},
 {id:'p12',t:"Knockin' on Heaven's Door",a:'Bob Dylan',lv:2,bpm:72,c:'G D Am Am G D C C',k:'tonalidad original'},
+{id:'p14',t:'La Bamba',a:'tradicional mexicana',lv:1,bpm:132,c:'C F G G',k:'dominio público'},
 {id:'p13',t:'The Scientist',a:'Coldplay',lv:3,bpm:72,c:'Dm Bb F F',k:'tonalidad original'}
 ];
 const PATS={bloque:'Bloques',pulso:'Pulso',arpegio:'Arpegio'};
@@ -314,6 +315,14 @@ const SONGS=[
 {id:'s6',t:'Cumpleaños feliz',lv:2,bpm:96,n:'Sol,. Sol,/ La, Sol, Do Si,- Sol,. Sol,/ La, Sol, Re Do- Sol,. Sol,/ Sol Mi Do Si, La,- Fa. Fa/ Mi Do Re Do--'},
 {id:'s7',t:'Navidad, Navidad (Jingle Bells)',lv:2,bpm:120,n:'Mi Mi Mi- Mi Mi Mi- Mi Sol Do. Re/ Mi--- Fa Fa Fa. Fa/ Fa Mi Mi Mi/ Mi/ Mi Re Re Mi Re- Sol- Mi Mi Mi- Mi Mi Mi- Mi Sol Do. Re/ Mi--- Fa Fa Fa. Fa/ Fa Mi Mi Mi/ Mi/ Sol Sol Fa Re Do---'},
 {id:'s8',t:'Noche de paz',lv:3,bpm:84,n:"Sol. La/ Sol Mi-- Sol. La/ Sol Mi-- Re'- Re' Si-- Do'- Do' Sol-- La- La Do'. Si/ La Sol. La/ Sol Mi-- La- La Do'. Si/ La Sol. La/ Sol Mi-- Re'- Re' Fa'. Re'/ Si Do'-- Mi'-- Do'. Sol/ Mi Sol. Fa/ Re Do-----"},
+{id:'s10',t:'Oh When the Saints',lv:1,bpm:110,n:'Do Mi Fa Sol--- _ Do Mi Fa Sol--- _ Do Mi Fa Sol- Mi- Do- Mi- Re--- _ Mi Mi Re Do-- Do Mi- Sol- Sol Fa--- _ Mi Fa Sol- Mi- Do- Re- Do---'},
+{id:'s11',t:'Para Elisa (Beethoven)',lv:2,bpm:70,n:"Mi'/ Re#'/ Mi'/ Re#'/ Mi'/ Si/ Re'/ Do'/ La. Do/ Mi/ La/ Si. Mi/ Sol#/ Si/ Do'. Mi/ Mi'/ Re#'/ Mi'/ Re#'/ Mi'/ Si/ Re'/ Do'/ La. Do/ Mi/ La/ Si. Mi/ Do'/ Si/ La--"},
+{id:'s12',t:'Canon en Re (Pachelbel)',lv:2,bpm:72,n:"Fa#'- Mi'- Re'- Do#'- Si- La- Si- Do#'- Re'- Do#'- Si- La- Sol- Fa#- Sol- Mi- Re/ Fa#/ La/ Sol/ Fa#/ Re/ Fa#/ Mi/ Re/ Si,/ Re/ La/ Sol/ Si/ La/ Sol/ Fa#---"},
+{id:'s13',t:'Greensleeves',lv:2,bpm:100,n:"La Do'- Re' Mi'. Fa#'/ Mi' Re'- Si Sol. La/ Si Do'- La La. Sol#/ La Si- Sol# Mi- La Do'- Re' Mi'. Fa#'/ Mi' Re'- Si Sol. La/ Si Do'. Si/ La Sol#. Fa#/ Sol# La--"},
+{id:'s14',t:'Minueto en Sol (Petzold)',lv:2,bpm:100,n:"Re' Sol/ La/ Si/ Do'/ Re' Sol Sol Mi' Do'/ Re'/ Mi'/ Fa#'/ Sol' Sol Sol Do' Re'/ Do'/ Si/ La/ Si Do'/ Si/ La/ Sol/ Fa# Sol/ La/ Si/ Sol/ La--"},
+{id:'s15',t:'Gymnopédie n.º 1 (Satie), primera frase',lv:3,bpm:76,n:"Fa#' La' Sol' Fa#' Do#' Si Do#' Re' La Fa#--"},
+{id:'s16',t:'Marcha Turca (Mozart), tema',lv:3,bpm:84,n:"Si/ La/ Sol#/ La/ Do'-- Re'/ Do'/ Si/ Do'/ Mi'-- Fa'/ Mi'/ Re#'/ Mi'/ Si'/ La'/ Sol#'/ La'/ Si'/ La'/ Sol#'/ La'/ Do''--"},
+{id:'s17',t:'The Entertainer (Joplin), tema',lv:3,bpm:84,n:"Re/ Re#/ Mi/ Do'- Mi/ Do'- Mi/ Do'--- Do'/ Re'/ Re#'/ Mi'/ Do'/ Re'/ Mi'- Si/ Re'- Do'---"},
 {id:'s9',t:'Los 4 acordes mágicos (acompañamiento)',lv:3,bpm:80,n:'Do+Mi+Sol--- Si,+Re+Sol--- Do+Mi+La--- Do+Fa+La--- Do+Mi+Sol--- Si,+Re+Sol--- Do+Mi+La--- Do+Fa+La--- Do+Mi+Sol---'}
 ];
 
@@ -453,18 +462,18 @@ function drawStaff(svg,steps,cur,opt=(P&&svg.id==='staff'?P.sopt:null)){
     const i=start+j,cx=x0+dx*j+dx/2,op=i<cur?.3:1,hitC=opt&&opt.hits&&opt.hits.has(i)?'#16b06a':null;
     if(i===cur)h+=`<rect x="${cx-dx/2+3}" y="8" width="${dx-6}" height="${H-12}" rx="12" fill="#ffc93c" fill-opacity=".28"/>`;
     if(!st.notes.length){h+=`<rect x="${cx-7}" y="${bot-2*gap-3}" width="14" height="6" fill="currentColor" opacity="${op}"/>`;return}
-    const ss=st.notes.map(stepOf),avg=ss.reduce((a,b)=>a+b,0)/ss.length,up=avg<34;
+    const ss=st.notes.map(m=>st.sh&&[1,3,6,8,10].includes(pc(m))?stepOf(m-1):stepOf(m)),avg=ss.reduce((a,b)=>a+b,0)/ss.length,up=avg<34;
     h+=`<g opacity="${hitC?1:op}">`;
     for(const s of ss){for(let l=28;l>=s;l-=2)if(l<30)h+=`<line x1="${cx-12}" x2="${cx+12}" y1="${y(l)}" y2="${y(l)}" stroke="currentColor"/>`;
       for(let l=40;l<=s;l+=2)h+=`<line x1="${cx-12}" x2="${cx+12}" y1="${y(l)}" y2="${y(l)}" stroke="currentColor"/>`}
     st.notes.forEach((m,k)=>{const s=ss[k],c=hitC||(kid()?COL[pc(m)]:'currentColor'),hol=st.dur>=2;
       h+=`<ellipse cx="${cx}" cy="${y(s)}" rx="7" ry="5.2" transform="rotate(-20 ${cx} ${y(s)})" fill="${hol?'none':c}" stroke="${c}" stroke-width="${hol?2.4:1}"/>`;
-      if([1,3,6,8,10].includes(pc(m)))h+=`<text x="${cx-20}" y="${y(s)+5}" font-size="16" fill="currentColor">${[1,6].includes(pc(m))?'♯':'♭'}</text>`;
+      if([1,3,6,8,10].includes(pc(m)))h+=`<text x="${cx-20}" y="${y(s)+5}" font-size="16" fill="currentColor">${st.sh||[1,6].includes(pc(m))?'♯':'♭'}</text>`;
       if(st.dur%1.5===0&&st.dur<4||st.dur===.75)h+=`<circle cx="${cx+12}" cy="${y(s)-2}" r="2" fill="currentColor"/>`});
     if(st.dur<4){const hi=Math.max(...ss),lo=Math.min(...ss),sx=up?cx+6.5:cx-6.5,y1=up?y(lo):y(hi),y2=up?y(hi)-34:y(lo)+34;
       h+=`<line x1="${sx}" x2="${sx}" y1="${y1}" y2="${y2}" stroke="currentColor" stroke-width="1.6"/>`;
-      if(st.dur<=.75)h+=`<path d="M${sx} ${y2}q${up?10:10} ${up?10:-10} 6 ${up?22:-22}" fill="none" stroke="currentColor" stroke-width="2"/>`}
-    const lab=opt&&opt.labels?opt.labels[i]:st.notes.length>2?chordName(st.notes):st.notes.map(m=>S.nota==='both'?SOL[pc(m)]:nm(m)).join('+');
+      if(st.dur<=.75)h+=`<path d="M${sx} ${y2}c1 ${up?7:-7} 11 ${up?9:-9} 9 ${up?20:-20}" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>`}
+    const lab=opt&&opt.labels?opt.labels[i]:st.notes.length>2?chordName(st.notes):st.notes.map(m=>{const p=pc(m),sp=st.sh&&[3,8,10].includes(p);return sp?(S.nota==='let'?LET[p-1][0]+'♯':SOL[p-1].replace(/♯?$/,'')+'♯'):S.nota==='both'?SOL[p]:nm(m)}).join('+');
     h+=`<text x="${cx}" y="${H-6}" text-anchor="middle" font-family="Fredoka,sans-serif" font-size="14" font-weight="600" fill="${kid()&&st.notes.length===1?COL[pc(st.notes[0])]:'currentColor'}">${esc(lab)}</text></g>`;
   });
   svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.innerHTML=h;
@@ -674,7 +683,7 @@ function render(){
     h+=`<div class="card" style="margin-top:24px"><h3 style="font-size:20px;margin-bottom:6px">Para practicar juntos</h3><p class="muted" style="margin:0">Idea del método Suzuki: el papá aprende con el niño. Toquen la misma lección uno después del otro, canten las notas en voz alta y celebren cada estrella. Cambien de jugador con el botón de arriba y cada uno guarda su progreso.</p></div>`;
     v.innerHTML=h;
   }else if(tab==='can'){
-    const all=SONGS.map(s=>({...s,kind:'song'})).concat(mySongs.map(s=>({...s,kind:'mine',lv:0})));
+    const all=SONGS.slice().sort((a,b)=>a.lv-b.lv).map(s=>({...s,kind:'song'})).concat(mySongs.map(s=>({...s,kind:'mine',lv:0})));
     v.innerHTML=warn+`<div class="lvl" style="margin-top:0"><h2>Pop y rock con acordes</h2><span class="muted">Acompaña canciones famosas con 3 o 4 acordes. Elige patrón: bloques, pulso o arpegio.</span></div>
     <div class="grid">${POP.map(s=>`<button class="item" data-open="pop:${s.id}"><span class="n">${['','Fácil','Intermedia','Reto'][s.lv]} · ${esc(s.a)}</span><h3>${esc(s.t)}</h3><span class="meta">${stars(pp.stars[s.id]||0)}<span>${esc(s.c.split(' ').filter((c,i,a)=>a.indexOf(c)===i).join(' '))}</span></span></button>`).join('')}</div>
     <div class="lvl"><h2>Melodías</h2><span class="muted">Escucha, toca a tu ritmo o con ritmo.</span></div>
