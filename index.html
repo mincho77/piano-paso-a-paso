@@ -328,7 +328,7 @@ $('#kb').addEventListener('pointerdown',e=>{
 });
 
 /* ---------- microphone ---------- */
-let floor=.001,quietT=0,stream=null,an=null,mbuf=null,micT=null,cand=-1,candN=0,lastEmit=-1,env=0,armed=true;
+let fbuf=null,fmag=null,floor=.001,quietT=0,stream=null,an=null,mbuf=null,micT=null,cand=-1,candN=0,lastEmit=-1,env=0,armed=true;
 const micBtn=$('#mic');
 micBtn.onclick=()=>stream?micOff():micOn();
 async function micOn(){
@@ -341,7 +341,7 @@ async function micOn(){
   try{await ac.resume()}catch(e){}
   const src=ac.createMediaStreamSource(stream);an=ac.createAnalyser();an.fftSize=8192;src.connect(an);
   const z=ac.createGain();z.gain.value=0;an.connect(z).connect(ac.destination); /* iOS: keep the graph pulling audio */
-  mbuf=new Float32Array(an.fftSize);floor=.001;quietT=0;
+  mbuf=new Float32Array(an.fftSize);an.smoothingTimeConstant=0;fbuf=new Float32Array(an.frequencyBinCount);fmag=new Float32Array(an.frequencyBinCount);floor=.001;quietT=0;
   micBtn.setAttribute('aria-pressed','true');$('#meter').classList.add('on');
   msg(ac.state==='running'?'Te escucho. Toca una nota a la vez en tu piano y mira la barra verde.':'Toca la pantalla una vez para activar el sonido.');
   micT=setInterval(micTick,40);
@@ -361,6 +361,17 @@ function yin(raw,sr0){
   const a=cm[T-1],b=cm[T],c=cm[T+1],den=a+c-2*b;
   return sr/(den?T+(a-c)/(2*den):T);
 }
+/* low piano notes: strings are inharmonic and tablet mics lose the fundamental,
+   so search note + stretch that best explains the harmonic peaks */
+function specPitch(mag,binHz){
+  const nb=mag.length,at=f=>{const x=f/binHz,i=Math.floor(x);if(i+1>=nb)return 0;const a=mag[i],b=mag[i+1];return Math.max(a,b,mag[i-1]||0)};
+  let best=-1,bs=0;const all=[];
+  for(let m=21;m<=64;m++){const f0=440*Math.pow(2,(m-69)/12);let top=0;
+    for(const B of [0,.0004,.001,.002,.004]){let sc=0;for(let k=1;k<=10;k++){const fk=k*f0*Math.sqrt(1+B*k*k);if(fk>5000)break;sc+=at(fk)}if(sc>top)top=sc}
+    all.push(top);if(top>bs){bs=top;best=m}}
+  const sorted=all.slice().sort((a,b)=>a-b),med=sorted[sorted.length>>1];
+  return bs>med*2.2?best:-1;
+}
 function micTick(){
   if(!an)return;an.getFloatTimeDomainData(mbuf);
   let r=0;for(let i=0;i<mbuf.length;i++)r+=mbuf[i]*mbuf[i];r=Math.sqrt(r/mbuf.length);
@@ -370,8 +381,9 @@ function micTick(){
   if(r<.00002){quietT++;if(quietT===50)msg('No me llega sonido del micrófono. Revisa el permiso del micrófono del navegador o cierra otras apps que lo usen, y vuelve a tocar el botón.')}else quietT=0;
   const onset=r>thr*1.3&&r>env*1.35;env=Math.max(r,env*.93);if(onset)armed=true;
   if(performance.now()<muteUntil||r<thr){cand=-1;candN=0;if(r<thr*.6)lastEmit=-1;return}
-  const f=yin(mbuf,ac.sampleRate);if(f<26||f>2200){candN=0;return}
-  const m=Math.round(69+12*Math.log2(f/440));
+  const f=yin(mbuf,ac.sampleRate);let m=f>=26&&f<=2200?Math.round(69+12*Math.log2(f/440)):-1;
+  if(m<0||m<52){an.getFloatFrequencyData(fbuf);for(let i=0;i<fbuf.length;i++)fmag[i]=Math.pow(10,fbuf[i]/20);const sm=specPitch(fmag,ac.sampleRate/an.fftSize);if(sm>0&&(m<0||Math.abs(sm-m)%12!==0||sm<m))m=sm}
+  if(m<0){candN=0;return}
   if(m===cand)candN++;else{cand=m;candN=1}
   if(candN===2&&(m!==lastEmit||armed)){lastEmit=m;armed=false;heard(m);flash(m,'on',250);input(m,'mic')}
 }
