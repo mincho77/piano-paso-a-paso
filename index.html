@@ -393,10 +393,14 @@ async function micOn(){
   A();
   try{
     if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw new Error('no');
-    try{stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}})}
-    catch(e1){if(e1&&e1.name==='NotAllowedError')throw e1;stream=await navigator.mediaDevices.getUserMedia({audio:true})}
-  }catch(e){stream=null;micHelp(e);return}
-  setSession('play-and-record');try{await ac.resume()}catch(e){}applyVol();
+    setSession('play-and-record');
+    const gum=c=>navigator.mediaDevices.getUserMedia(c);
+    try{stream=await gum({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}})}
+    catch(e1){if(e1&&e1.name==='NotAllowedError')throw e1;
+      if(e1&&e1.name==='InvalidStateError')setSession('auto');
+      stream=await gum({audio:true})}
+  }catch(e){stream=null;setSession('playback');micHelp(e);return}
+  try{await ac.resume()}catch(e){}applyVol();
   const src=ac.createMediaStreamSource(stream);an=ac.createAnalyser();an.fftSize=8192;src.connect(an);
   const z=ac.createGain();z.gain.value=0;an.connect(z).connect(ac.destination); /* iOS: keep the graph pulling audio */
   mbuf=new Float32Array(an.fftSize);an.smoothingTimeConstant=0;fbuf=new Float32Array(an.frequencyBinCount);fmag=new Float32Array(an.frequencyBinCount);floor=.001;quietT=0;
