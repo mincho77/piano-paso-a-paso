@@ -389,7 +389,7 @@ async function micOn(){
     if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw new Error('no');
     try{stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}})}
     catch(e1){if(e1&&e1.name==='NotAllowedError')throw e1;stream=await navigator.mediaDevices.getUserMedia({audio:true})}
-  }catch(e){stream=null;msg(e&&e.name==='NotAllowedError'?'El permiso del micrófono está bloqueado. Actívalo en los ajustes del navegador para este sitio y vuelve a tocar el micrófono.':'Aquí el navegador no deja usar el micrófono. Abre la app desde su enlace directo en Chrome o Safari. Mientras tanto, usa las teclas de la pantalla.');return}
+  }catch(e){stream=null;micHelp(e);return}
   try{await ac.resume()}catch(e){}
   const src=ac.createMediaStreamSource(stream);an=ac.createAnalyser();an.fftSize=8192;src.connect(an);
   const z=ac.createGain();z.gain.value=0;an.connect(z).connect(ac.destination); /* iOS: keep the graph pulling audio */
@@ -399,6 +399,17 @@ async function micOn(){
   micT=setInterval(micTick,40);
 }
 document.addEventListener('pointerdown',()=>{if(ac&&ac.state!=='running')ac.resume()},true);
+const LIVE='https://mincho77.github.io/piano-paso-a-paso/';
+function micHelp(e){
+  const framed=(()=>{try{return window.top!==window.self}catch(x){return true}})()||!location.href.startsWith(LIVE);
+  const ios=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+  const el=$('#msg');
+  if(framed&&location.hostname!=='localhost'){el.innerHTML=`Esta ventana no permite el micrófono. <a href="${LIVE}" target="_blank" rel="noopener" style="color:#ffc93c;font-weight:800">Abre aquí la versión con micrófono</a> (en Safari o Chrome).`;return}
+  if(e&&e.name==='NotAllowedError')el.textContent=ios?'El micrófono está bloqueado para esta página. En Safari toca "aA" en la barra de dirección, luego "Configuración del sitio web", y en Micrófono elige "Permitir". Si no aparece: Ajustes del iPhone, Safari, Micrófono, Permitir. Luego recarga y toca el micrófono.':'El micrófono está bloqueado para esta página. Toca el candado junto a la dirección, en Micrófono elige "Permitir", recarga y vuelve a tocar el micrófono.';
+  else if(e&&e.name==='NotFoundError')el.textContent='No encuentro ningún micrófono en este aparato.';
+  else if(e&&e.name==='NotReadableError')el.textContent='Otra app está usando el micrófono (una llamada, grabadora o Siri). Ciérrala y vuelve a tocar el micrófono.';
+  else el.textContent='No pude abrir el micrófono ('+(e&&e.name||'error')+'). Recarga la página y vuelve a intentarlo.';
+}
 function micOff(){clearInterval(micT);if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;an=null;micBtn.setAttribute('aria-pressed','false');$('#lv').style.opacity=0;$('#meter').classList.remove('on');msg('Micrófono apagado.')}
 function yin(raw,sr0){
   /* decimate by 2 (simple low-pass) so a long window fits low notes cheaply */
