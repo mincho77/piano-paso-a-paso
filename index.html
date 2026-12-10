@@ -328,19 +328,25 @@ const SONGS=[
 
 /* ---------- audio ---------- */
 let ac=null,muteUntil=0;
-function A(){if(!ac){const C=window.AudioContext||window.webkitAudioContext;ac=new C()}if(ac.state==='suspended')ac.resume();return ac}
+let master=null;
+function setSession(t){try{if(navigator.audioSession)navigator.audioSession.type=t}catch(e){}}
+function A(){if(!ac){setSession('playback');const C=window.AudioContext||window.webkitAudioContext;ac=new C();
+  const comp=ac.createDynamicsCompressor();comp.threshold.value=-14;comp.knee.value=10;comp.ratio.value=6;comp.attack.value=.003;comp.release.value=.2;
+  master=ac.createGain();master.connect(comp).connect(ac.destination);applyVol()}
+  if(ac.state==='suspended')ac.resume();return ac}
+function applyVol(){if(master)master.gain.value=(S.vol??1)*(stream?3.2:2.2)}
 const freq=m=>440*Math.pow(2,(m-69)/12);
 function tone(m,dur=1,vel=.6,when=0){
   try{const c=A(),t=c.currentTime+when,f=freq(m),len=Math.max(.5,dur);
   const g=c.createGain(),lp=c.createBiquadFilter();lp.type='lowpass';lp.frequency.value=Math.min(f*7,9000);
   g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vel*.32,t+.008);g.gain.exponentialRampToValueAtTime(vel*.1,t+.3);g.gain.exponentialRampToValueAtTime(.0005,t+len+.8);
   for(const[h,ty,a]of[[1,'triangle',1],[2,'sine',.35],[3,'sine',.12],[4,'sine',.05]]){const o=c.createOscillator(),og=c.createGain();o.type=ty;o.frequency.value=f*h;og.gain.value=a;o.connect(og).connect(lp);o.start(t);o.stop(t+len+.9)}
-  lp.connect(g).connect(c.destination);
+  lp.connect(g).connect(master);
   muteUntil=Math.max(muteUntil,performance.now()+(when+len+.5)*1000);}catch(e){}
 }
 function click(strong,when=0){
   try{const c=A(),t=c.currentTime+when,o=c.createOscillator(),g=c.createGain();o.type='square';o.frequency.value=strong?1800:1300;
-  g.gain.setValueAtTime(strong?.12:.07,t);g.gain.exponentialRampToValueAtTime(.0001,t+.04);o.connect(g).connect(c.destination);o.start(t);o.stop(t+.05)}catch(e){}
+  g.gain.setValueAtTime(strong?.3:.2,t);g.gain.exponentialRampToValueAtTime(.0001,t+.04);o.connect(g).connect(master);o.start(t);o.stop(t+.05)}catch(e){}
 }
 
 /* ---------- keyboard ---------- */
@@ -390,7 +396,7 @@ async function micOn(){
     try{stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}})}
     catch(e1){if(e1&&e1.name==='NotAllowedError')throw e1;stream=await navigator.mediaDevices.getUserMedia({audio:true})}
   }catch(e){stream=null;micHelp(e);return}
-  try{await ac.resume()}catch(e){}
+  setSession('play-and-record');try{await ac.resume()}catch(e){}applyVol();
   const src=ac.createMediaStreamSource(stream);an=ac.createAnalyser();an.fftSize=8192;src.connect(an);
   const z=ac.createGain();z.gain.value=0;an.connect(z).connect(ac.destination); /* iOS: keep the graph pulling audio */
   mbuf=new Float32Array(an.fftSize);an.smoothingTimeConstant=0;fbuf=new Float32Array(an.frequencyBinCount);fmag=new Float32Array(an.frequencyBinCount);floor=.001;quietT=0;
@@ -410,7 +416,7 @@ function micHelp(e){
   else if(e&&e.name==='NotReadableError')el.textContent='Otra app está usando el micrófono (una llamada, grabadora o Siri). Ciérrala y vuelve a tocar el micrófono.';
   else el.textContent='No pude abrir el micrófono ('+(e&&e.name||'error')+'). Recarga la página y vuelve a intentarlo.';
 }
-function micOff(){clearInterval(micT);if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;an=null;micBtn.setAttribute('aria-pressed','false');$('#lv').style.opacity=0;$('#meter').classList.remove('on');msg('Micrófono apagado.')}
+function micOff(){clearInterval(micT);setTimeout(()=>{setSession('playback');applyVol()},50);if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;an=null;micBtn.setAttribute('aria-pressed','false');$('#lv').style.opacity=0;$('#meter').classList.remove('on');msg('Micrófono apagado.')}
 function yin(raw,sr0){
   /* decimate by 2 (simple low-pass) so a long window fits low notes cheaply */
   const n=raw.length>>1,x=new Float32Array(n);for(let i=0;i<n;i++)x[i]=(raw[2*i]+raw[2*i+1])*.5;
@@ -715,12 +721,15 @@ function render(){
     <div class="bar" style="margin-top:12px"><button class="btn" id="fc">Borrar</button><button class="btn" id="fp">Escuchar lo que toqué</button><button class="btn pri" id="fs">Guardar como canción</button>
     <label class="bar" style="font-weight:700"><input type="checkbox" id="lab" ${S.labels?'checked':''} style="width:22px;height:22px;accent-color:var(--red)"> Nombres en las teclas</label></div>
     <div class="bar" style="margin-top:12px"><b>Sensibilidad del micrófono</b><div class="seg lt" id="sens">${['Baja','Media','Alta','Máxima'].map((t,i)=>`<button data-v="${i}" aria-pressed="${(S.sens??2)===i}">${t}</button>`).join('')}</div></div>
+    <label class="bar tempo" style="margin-top:12px">Volumen del teclado <input type="range" id="vol" min="0.3" max="2" step="0.1" value="${S.vol??1}" style="width:180px"></label>
+    <p class="muted">Consejo: si el iPhone suena muy bajito, quita el modo silencio (el interruptor del costado) y sube el volumen con los botones del lado. Con el micrófono encendido el iPhone baja el sonido de la app; usa audífonos o apágalo cuando solo toques en la pantalla.</p>
     <p class="muted">Consejo: con el micrófono encendido, toca una nota a la vez en tu piano y mira si la app la reconoce. La barra bajo la nota muestra cuánto sonido llega: se pone verde cuando es suficiente. Si la nota no aparece, acerca la tableta al piano o sube la sensibilidad. Si oye ruido sin que toques, bájala.</p>`;
     drawFree();
     $('#fc').onclick=()=>{free=[];drawFree()};
     $('#fp').onclick=()=>free.forEach((m,i)=>tone(m,.5,.6,i*.45));
     $('#fs').onclick=()=>{if(!free.length)return;mySongs.push({id:'m'+Date.now(),t:'Mi melodía '+(mySongs.length+1),n:free.map(toTok).join(' ')});store.set('mysongs',mySongs);free=[];tab='can';render()};
     $('#sens').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.sens=+b.dataset.v;saveS();render()};
+    $('#vol').oninput=e=>{S.vol=+e.target.value;saveS();applyVol();tone(60,.4)};
     $('#lab').onchange=e=>{S.labels=e.target.checked;saveS();labelKb()};
   }else{
     const d=pp.days,td=d[today()]||0,tot=Object.values(pp.stars).reduce((a,b)=>a+b,0);
